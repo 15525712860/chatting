@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>可选单/全部模型对话｜千问+DeepSeek</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            max-width: 900px;
+            margin: 32px auto;
+            padding: 0 20px;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+        h2 {
+            margin-bottom: 16px;
+            color: #1f2937;
+        }
+        .control-bar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .key-bar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+        .key-item {
+            flex: 1;
+            min-width: 320px;
+        }
+        .key-item label {
+            display: block;
+            margin-bottom: 4px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .key-item input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+        }
+        #modeSelect {
+            padding: 10px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+        }
+        #chatBox {
+            height: 550px;
+            border: 1px solid #e5e7eb;
+            padding: 16px;
+            overflow-y: auto;
+            margin-bottom: 16px;
+            border-radius: 8px;
+            background: #f9fafb;
+        }
+        .msg-wrap {
+            margin: 14px 0;
+        }
+        .user-msg {
+            background: #dbeafe;
+            color: #1e40af;
+            padding: 10px 14px;
+            border-radius: 8px;
+            max-width: 90%;
+            margin-left: auto;
+            margin-bottom: 8px;
+        }
+        .ai-row {
+            display: flex;
+            gap: 12px;
+        }
+        .ai-card {
+            flex: 1;
+            padding: 10px 14px;
+            border-radius: 8px;
+            max-width: 50%;
+        }
+        .single-ai-card {
+            width: 100%;
+            max-width: 100%;
+        }
+        .qwen-card {
+            background: #dcfce7;
+            color: #166534;
+        }
+        .ds-card {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .ai-title {
+            font-weight: bold;
+            margin-bottom: 6px;
+            font-size: 14px;
+        }
+        .input-area {
+            display: flex;
+            gap: 10px;
+        }
+        #userInput {
+            flex: 1;
+            padding: 13px 14px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+        #sendBtn {
+            padding: 0 26px;
+            background: #2563eb;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+        #sendBtn:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <h2>AI对话（可选单模型 / 全部模型）</h2>
+
+    <!-- 模式选择下拉 -->
+    <div class="control-bar">
+        <label>回答模式：</label>
+        <select id="modeSelect">
+            <option value="qwen">仅通义千问</option>
+            <option value="deepseek">仅DeepSeek</option>
+            <option value="all">全部模型同时回答</option>
+        </select>
+    </div>
+
+    <!-- 密钥输入区域 -->
+    <div class="key-bar">
+        <div class="key-item">
+            <label>通义千问 API Key</label>
+            <input type="password" id="qwenKey" placeholder="阿里云Dashscope密钥">
+        </div>
+        <div class="key-item">
+            <label>DeepSeek API Key</label>
+            <input type="password" id="dsKey" placeholder="DeepSeek平台密钥">
+        </div>
+    </div>
+
+    <!-- 聊天窗口 -->
+    <div id="chatBox"></div>
+
+    <!-- 输入发送 -->
+    <div class="input-area">
+        <input type="text" id="userInput" placeholder="输入问题，选择模式后发送...">
+        <button id="sendBtn">发送</button>
+    </div>
+
+    <script>
+        // 模型接口配置
+        const MODEL_CFG = {
+            qwen: {
+                url: "https://dashscope.aliyuncs.com/api/v1/services/aigc/text-generation/generation",
+                modelName: "qwen-turbo",
+                buildBody(prompt) {
+                    return {
+                        model: this.modelName,
+                        input: {
+                            messages: [
+                                { role: "system", content: "你是通义千问，简洁清晰回答问题" },
+                                { role: "user", content: prompt }
+                            ]
+                        },
+                        parameters: { result_format: "message", temperature: 0.7 }
+                    }
+                },
+                parse(data) {
+                    return data.output.choices[0].message.content
+                }
+            },
+            deepseek: {
+                url: "https://api.deepseek.com/v1/chat/completions",
+                modelName: "deepseek-chat",
+                buildBody(prompt) {
+                    return {
+                        model: this.modelName,
+                        messages: [
+                            { role: "system", content: "你是DeepSeek，简洁清晰回答问题" },
+                            { role: "user", content: prompt }
+                        ],
+                        temperature: 0.7
+                    }
+                },
+                parse(data) {
+                    return data.choices[0].message.content
+                }
+            }
+        };
+
+        // DOM 元素
+        const chatBox = document.getElementById("chatBox");
+        const userInput = document.getElementById("userInput");
+        const sendBtn = document.getElementById("sendBtn");
+        const modeSelect = document.getElementById("modeSelect");
+        const qwenKeyInput = document.getElementById("qwenKey");
+        const dsKeyInput = document.getElementById("dsKey");
+
+        // 渲染对话区块
+        function addChatBlock(userText, qwenText, dsText) {
+            const wrap = document.createElement("div");
+            wrap.className = "msg-wrap";
+
+            // 用户提问
+            const userDiv = document.createElement("div");
+            userDiv.className = "user-msg";
+            userDiv.innerText = `你：${userText}`;
+            wrap.appendChild(userDiv);
+
+            const aiRow = document.createElement("div");
+            aiRow.className = "ai-row";
+
+            const mode = modeSelect.value;
+            if (mode === "qwen") {
+                // 仅千问
+                const qwenCard = document.createElement("div");
+                qwenCard.className = "ai-card single-ai-card qwen-card";
+                qwenCard.innerHTML = `<div class="ai-title">通义千问</div>${qwenText}`;
+                aiRow.appendChild(qwenCard);
+            } else if (mode === "deepseek") {
+                // 仅DeepSeek
+                const dsCard = document.createElement("div");
+                dsCard.className = "ai-card single-ai-card ds-card";
+                dsCard.innerHTML = `<div class="ai-title">DeepSeek</div>${dsText}`;
+                aiRow.appendChild(dsCard);
+            } else {
+                // 全部模型，左右并排
+                const qwenCard = document.createElement("div");
+                qwenCard.className = "ai-card qwen-card";
+                qwenCard.innerHTML = `<div class="ai-title">通义千问</div>${qwenText}`;
+                aiRow.appendChild(qwenCard);
+
+                const dsCard = document.createElement("div");
+                dsCard.className = "ai-card ds-card";
+                dsCard.innerHTML = `<div class="ai-title">DeepSeek</div>${dsText}`;
+                aiRow.appendChild(dsCard);
+            }
+
+            wrap.appendChild(aiRow);
+            chatBox.appendChild(wrap);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        // 单个模型请求封装
+        async function singleModelRequest(modelType, apiKey, prompt) {
+            const cfg = MODEL_CFG[modelType];
+            try {
+                const res = await fetch(cfg.url, {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${apiKey}`,
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(cfg.buildBody(prompt))
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(JSON.stringify(data));
+                return cfg.parse(data);
+            } catch (err) {
+                return `请求失败：${err.message}`;
+            }
+        }
+
+        // 发送主逻辑
+        sendBtn.onclick = async () => {
+            const question = userInput.value.trim();
+            if (!question) return;
+
+            const mode = modeSelect.value;
+            const qwenKey = qwenKeyInput.value.trim();
+            const dsKey = dsKeyInput.value.trim();
+
+            // 密钥校验
+            if ((mode === "qwen" || mode === "all") && !qwenKey) {
+                alert("当前模式需要填写通义千问API Key");
+                return;
+            }
+            if ((mode === "deepseek" || mode === "all") && !dsKey) {
+                alert("当前模式需要填写DeepSeek API Key");
+                return;
+            }
+
+            sendBtn.disabled = true;
+            userInput.value = "";
+
+            let qwenReply = "";
+            let dsReply = "";
+
+            if (mode === "qwen") {
+                qwenReply = await singleModelRequest("qwen", qwenKey, question);
+            } else if (mode === "deepseek") {
+                dsReply = await singleModelRequest("deepseek", dsKey, question);
+            } else {
+                // 全部模型：并行同时请求
+                [qwenReply, dsReply] = await Promise.all([
+                    singleModelRequest("qwen", qwenKey, question),
+                    singleModelRequest("deepseek", dsKey, question)
+                ]);
+            }
+
+            addChatBlock(question, qwenReply, dsReply);
+            sendBtn.disabled = false;
+        };
+
+        // 回车快捷发送
+        userInput.onkeydown = e => {
+            if (e.key === "Enter") sendBtn.click();
+        };
+    </script>
+</body>
+</html>
