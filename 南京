@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>南京一日游 含抗战纪念馆 地铁美食费用可视化地图</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft Yahei", system-ui;
+        }
+        body {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+        .sidebar {
+            width: 440px;
+            background: #fff;
+            padding: 18px;
+            overflow-y: auto;
+            border-right: 1px solid #e5e7eb;
+        }
+        .sidebar h2 {
+            color: #1f2937;
+            font-size: 20px;
+            text-align: center;
+            margin-bottom: 8px;
+        }
+        .tip-top {
+            font-size: 12px;
+            color: #6b7280;
+            text-align: center;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+        .block-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 22px 0 10px;
+            color: #374151;
+            border-left:4px solid #409eff;
+            padding-left:8px;
+        }
+        .timeline-item {
+            border-left: 3px solid #409eff;
+            padding: 12px 14px;
+            margin-bottom: 15px;
+            background: #f8fbff;
+            border-radius: 0 8px 8px 0;
+        }
+        .time {
+            color: #dc2626;
+            font-weight: bold;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+        .place {
+            font-weight: 600;
+            font-size: 15px;
+            margin-bottom: 5px;
+            color: #1f2937;
+        }
+        .info-text {
+            font-size: 13px;
+            color: #4b5563;
+            line-height: 1.6;
+        }
+        .tag {
+            display: inline-block;
+            padding:2px 6px;
+            border-radius:4px;
+            font-size:12px;
+            margin:3px 4px 3px 0;
+        }
+        .tag-subway {background:#e6f7ff;color:#1890ff;}
+        .tag-food {background:#fff2e8;color:#fa541c;}
+        .tag-ticket {background:#f0fff4;color:#00b42a;}
+        .tag-night {background:#e8eaff;color:#2f54eb;}
+        .tag-history {background:#ffebee;color:#c62828;}
+        .cost-table {
+            width:100%;
+            border-collapse: collapse;
+            font-size:13px;
+            margin:10px 0;
+        }
+        .cost-table td,.cost-table th {
+            border:1px solid #eee;
+            padding:6px 8px;
+        }
+        .cost-table th {
+            background:#f5f7fa;
+        }
+        .total-budget {
+            background:#ecfdf5;
+            padding:12px;
+            border-radius:8px;
+            margin-top:15px;
+        }
+        #map {
+            flex: 1;
+            height: 100%;
+        }
+        .legend-box {
+            background: white;
+            padding:12px;
+            border-radius:8px;
+            box-shadow:0 2px 10px rgba(0,0,0,0.1);
+        }
+        .legend-item {
+            display:flex;
+            align-items:center;
+            gap:8px;
+            margin:6px 0;
+            font-size:13px;
+        }
+        .color-dot {
+            width:14px;
+            height:14px;
+            border-radius:50%;
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <h2>南京一日游完整闭环行程</h2>
+        <div class="tip-top">起点/终点：全季酒店(玄武湖山西路店)<br>景点：梧桐大道、南博、慰安妇旧址、反法西斯胜利展馆、大屠杀纪念馆、颐和路夜景拍照</div>
+
+        <div class="block-title">一、全部场馆门票&预约规则（全程0门票）</div>
+        <div class="info-text">
+            <span class="tag tag-ticket">南京博物院</span>免费｜公众号提前7天预约，周一闭馆<br>
+            <span class="tag tag-ticket">利济巷慰安所旧址陈列馆</span>免费｜同纪念馆公众号预约，周一闭馆，每日限流300人<br>
+            <span class="tag tag-ticket">侵华日军南京大屠杀遇难同胞纪念馆</span>免费｜园区内含【反法西斯战争胜利主题展厅】，一并参观无需额外预约<br>
+            ✅ 所有场馆凭身份证实名入园，无大门票花费
+        </div>
+
+        <div class="block-title">二、逐段行程｜地铁线路+票价+餐饮+游玩详情</div>
+
+        <div class="timeline-item">
+            <div class="time">08:00 ~ 08:40</div>
+            <div class="place">全季酒店 → 陵园路梧桐大道（美龄宫）</div>
+            <div class="info-text">
+                <span class="tag tag-subway">云南路4号线→大行宫换乘2号线→苜蓿园站</span>
+                <br>原价4元｜金陵通95折≈3.8元
+                <br>清晨人流稀少，打卡美龄宫项链航拍机位、四方城天桥
+                <br>可选景区观光车：10元/人
+            </div>
+        </div>
+
+        <div class="timeline-item">
+            <div class="time">08:40 ~ 10:30</div>
+            <div class="place">陵园路梧桐大道深度漫步游览</div>
+            <div class="info-text">南京标志性绿色梧桐穹顶，日间光影柔和，拍照出片</div>
+        </div>
+
+        <div class="timeline-item">
+            <div class="time">10:30 ~ 11:00</div>
+            <div class="place">梧桐大道 → 南京博物院</div>
+            <div class="info-text">
+                <span class="tag tag-subway">2号线苜蓿园站→明故宫站，步行8分钟</span>
+                <br>票价3元｜折后2.85元
+                <br>核验预约二维码进入展馆
+            </div>
+        </div>
+
+        <div class="timeline-item">
+            <div class="time">11:00 ~ 14:00</div>
+            <div class="place">南京博物院参观 + 馆内午餐</div>
+            <div class="info-text">
+                游览：历史馆、民国馆、镇馆之宝三大核心展区<br>
+                <span class="tag tag-food">🍴就餐：南博负一楼职工食堂简餐</span>
+                必吃：南京拌面+鸭血粉丝汤 人均35元
+            </div>
+        </div>
+
+        <div class="timeline-item">
+            <div class="time">14:00 ~ 14:35</div>
+            <div class="place">南博 → 利济巷慰安所旧址陈列馆（慰安妇专题纪念馆）</div>
+            <div class="info-text">
+                <span class="tag tag-subway">2号线明故宫站直达大行宫站，步行500米</span>
+                <br>票价2元｜折后1.9元
+                <br><span class="tag tag-history">亚洲保存最完整慰安所旧址，9:00-17:00开放，16:30停止入馆</span>
+            </div>
+        </div>
+
+        <div class="timeline-item">
+            <div class="time">14:35 ~ 15:35</div>
+            <div class="place">利济巷慰安所旧址全程参观</div>
+            <div class="info-text">
+                展陈日军慰安妇制度罪行史料、幸存者口述资料、旧址原貌展厅，氛围肃穆安静
+            </div>
+        </div>
+
+        <div class="timeline-item">
+            <div class="time">15:35 ~ 16:10</div>
+            <div class="place">利济巷 → 侵华日军南京大屠杀遇难同胞纪念馆</div>
+            <div class="info-text">
+                <span class="tag tag-subway">2号线大行宫→新街口换乘1号线→云锦路站</span>
+                <br>票价4元｜折后3.8元
+                <br>园区同步游览：大屠杀史实展厅 + 反法西斯战争胜利暨战犯审判专题展
+            </div>
+        </div>
+
+        <div class="timeline-item">
+            <div class="time">16:10 ~ 18:10</div>
+            <div class="place">纪念馆全域参观</div>
+            <div class="info-text">
+                游览顺序：万人坑遗址→史实陈列馆→三个必胜（反法西斯胜利展厅）→和平广场
+                <br>温馨提示：衣着素雅，全程保持安静，心怀敬畏参观
+            </div>
+        </div>
+
+        <div class="timeline-item">
+            <div class="time">18:10 ~ 19:40</div>
+            <div class="place">纪念馆 → 老门东历史街区（黄昏+晚餐）</div>
+            <div class="info-text">
+                <span class="tag tag-subway">地铁2号线+3号线抵达三山街站</span>
+                <br>票价4元｜折后3.8元
+                <br><span class="tag tag-food">🍴晚餐：老门东老字号南京特色小吃</span>
+                必点：蒋有记牛肉锅贴、鸭血粉丝、陆氏梅花糕 人均55元
+            </div>
+        </div>
+
+        <div class="timeline-item">
+            <div class="time">19:40 ~ 21:10</div>
+            <div class="place">老门东 → 颐和路民国街区【夜景专属拍照】</div>
+            <div class="info-text">
+                <span class="tag tag-subway">3号线→大行宫换乘4号线→云南路站步行抵达</span>
+                <br>票价3元｜折后2.85元
+                <br><span class="tag tag-night">🌃19:30-21:00：路灯梧桐人像氛围感；凌晨0点后可拍摄无人街道空镜大片</span>
+            </div>
+        </div>
+
+        <div class="timeline-item">
+            <div class="time">21:10 ~ 21:25</div>
+            <div class="place">颐和路步行返回全季酒店 | 全天行程闭环结束</div>
+            <div class="info-text">步行8分钟即可抵达酒店，疲惫可短途打车</div>
+        </div>
+
+        <div class="block-title">三、全天地铁交通费用汇总</div>
+        <table class="cost-table">
+            <tr>
+                <th>出行方式</th>
+                <th>原价总费用</th>
+                <th>金陵通95折总价</th>
+            </tr>
+            <tr>
+                <td>分段单次购票（7段地铁）</td>
+                <td>24元</td>
+                <td>≈23元</td>
+            </tr>
+            <tr>
+                <td>南京地铁一日票（不限次乘坐）</td>
+                <td>24元</td>
+                <td>统一24元</td>
+            </tr>
+        </table>
+        <div class="info-text">当日换乘站点多，一日票性价比更高</div>
+
+        <div class="block-title">四、餐饮花销明细</div>
+        <table class="cost-table">
+            <tr>
+                <th>消费项目</th>
+                <th>经济型</th>
+                <th>舒适型</th>
+                <th>轻奢型</th>
+            </tr>
+            <tr>
+                <td>午餐简餐</td>
+                <td>30元</td>
+                <td>35元</td>
+                <td>50元</td>
+            </tr>
+            <tr>
+                <td>晚餐南京小吃</td>
+                <td>45元</td>
+                <td>55元</td>
+                <td>80元</td>
+            </tr>
+            <tr>
+                <td>钟山观光车（可选）</td>
+                <td>0元</td>
+                <td>10元</td>
+                <td>10元</td>
+            </tr>
+        </table>
+
+        <div class="block-title">五、单人全天三套总预算</div>
+        <div class="total-budget">
+            <div>✅ <b>经济型总计：98元</b>（地铁23 + 餐75）</div>
+            <div>✅ <b>舒适型总计：123元</b>（地铁23 + 餐90 + 观光车10）</div>
+            <div>✅ <b>轻奢型总计：164元</b>（地铁24一日票 + 餐130 + 观光车10）</div>
+            <div style="margin-top:6px;font-size:12px;color:#666;">所有纪念展馆免费参观，仅花费交通+三餐</div>
+        </div>
+    </div>
+
+    <div id="map"></div>
+
+    <script>
+        // 初始化南京地图
+        const map = L.map('map').setView([32.065, 118.78], 11);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        // 点位信息（全部移除咖啡相关文字）
+        const points = [
+            {
+                name: "全季酒店(玄武湖山西路店)【起点/终点】",
+                lat: 32.0785, lng: 118.7632,
+                color: "#00b42a",
+                popup: "<b>行程起止住宿点</b><br>08:00出发 / 21:25返程<br>全天闭环游览起点终点"
+            },
+            {
+                name: "陵园路梧桐大道（美龄宫）",
+                lat: 32.0612, lng: 118.8345,
+                color: "#13c2c2",
+                popup: "<b>08:00-10:30 日间梧桐打卡</b><br>🚇地铁票价4元<br>可选景区观光车10元/人"
+            },
+            {
+                name: "南京博物院",
+                lat: 32.0495, lng: 118.8197,
+                color: "#fa8c16",
+                popup: "<b>11:00-14:00 国家级综合博物院</b><br>🎫免费预约入园<br>🚇地铁票价3元<br>🍴午餐人均35元"
+            },
+            {
+                name: "利济巷慰安所旧址陈列馆（慰安妇专题馆）",
+                lat: 32.0389, lng: 118.7977,
+                color: "#9c27b0",
+                popup: "<b>14:35-15:35</b><br>🎫免费预约，周一闭馆<br>亚洲规模最大保存完好慰安所旧址<br>🚇地铁票价2元"
+            },
+            {
+                name: "侵华日军南京大屠杀遇难同胞纪念馆（含反法西斯胜利展）",
+                lat: 32.0315, lng: 118.7518,
+                color: "#f5222d",
+                popup: "<b>16:10-18:10</b><br>🎫免费预约参观<br>包含反法西斯战争胜利主题展厅<br>🚇地铁票价4元"
+            },
+            {
+                name: "老门东历史文化街区",
+                lat: 32.0228, lng: 118.7866,
+                color: "#85a5ff",
+                popup: "<b>18:10-19:40 黄昏夜景+晚餐</b><br>🚇地铁票价4元<br>🍜南京地道小吃晚餐人均55元"
+            },
+            {
+                name: "颐和路民国梧桐街区【夜景拍照点】",
+                lat: 32.0736, lng: 118.7586,
+                color: "#722ed1",
+                popup: "<b>19:40-21:10 夜景拍摄专属点位</b><br>🚇地铁票价3元<br>支持暖光人像/凌晨空镜两种拍摄风格"
+            }
+        ];
+
+        // 绘制游览路线虚线
+        const latlngArr = points.map(p => [p.lat, p.lng]);
+        L.polyline(latlngArr, {
+            color: '#409eff',
+            weight: 4,
+            dashArray: "10,5",
+            opacity: 0.7
+        }).addTo(map);
+
+        // 逐个添加标记弹窗
+        points.forEach(item => {
+            const customIcon = L.divIcon({
+                html: `<div style="width:16px;height:16px;border-radius:50%;background:${item.color};border:2px solid #fff;box-shadow:0 0 4px #999;"></div>`,
+                className: "",
+                iconSize: [16, 16]
+            });
+            const marker = L.marker([item.lat, item.lng], {icon: customIcon}).addTo(map);
+            marker.bindPopup(`<b>${item.name}</b><br>${item.popup}`);
+        });
+
+        // 右下角图例
+        const legend = L.control({position: 'bottomright'});
+        legend.onAdd = function () {
+            const div = L.DomUtil.create('div', 'legend-box');
+            div.innerHTML = `
+                <div class="legend-item"><span class="color-dot" style="background:#00b42a"></span>起点/终点酒店</div>
+                <div class="legend-item"><span class="color-dot" style="background:#13c2c2"></span>日间梧桐大道</div>
+                <div class="legend-item"><span class="color-dot" style="background:#fa8c16"></span>南京博物院</div>
+                <div class="legend-item"><span class="color-dot" style="background:#9c27b0"></span>慰安妇旧址陈列馆</div>
+                <div class="legend-item"><span class="color-dot" style="background:#f5222d"></span>大屠杀纪念馆+反法西斯胜利展</div>
+                <div class="legend-item"><span class="color-dot" style="background:#85a5ff"></span>老门东美食街区</div>
+                <div class="legend-item"><span class="color-dot" style="background:#722ed1"></span>颐和路夜景拍照点</div>
+                <hr style="margin:8px 0;border:none;border-top:1px solid #eee;">
+                <div style="font-size:12px;color:#666">蓝色虚线：一日游行进闭环路线</div>
+            `;
+            return div;
+        };
+        legend.addTo(map);
+
+        map.fitBounds(latlngArr, {padding: [50, 50]});
+    </script>
+</body>
+</html>
